@@ -44,6 +44,26 @@ The default API base URL is `http://localhost:8080/api`, configured in `src/app/
 - iOS build/signing requires macOS with Xcode and Apple Developer signing setup.
 - On a Mac run `npx cap add ios`, `npm run ios:sync`, then `npm run ios:open`.
 
+## GitHub Actions mobile builds
+
+`.github/workflows/mobile-build.yml` builds an Android debug APK and a signed iOS IPA on pushes to `main` or when started manually from the Actions tab. Download `real-estate-android-apk` and `real-estate-ios-ipa` from the completed workflow run's artifacts. The Android debug APK can be installed for testing. The iOS job needs valid Apple signing assets before it can succeed.
+
+Add these under the repository's **Settings → Secrets and variables → Actions → New repository secret**:
+
+- `IOS_CERTIFICATE_BASE64`: base64-encoded Apple Distribution `.p12` certificate.
+- `IOS_CERTIFICATE_PASSWORD`: password used when exporting that `.p12`.
+- `IOS_PROVISIONING_PROFILE_BASE64`: base64-encoded provisioning profile for `com.yogtech.realestate`.
+- `IOS_TEAM_ID`: Apple Developer Team ID matching the certificate and profile.
+
+On Windows PowerShell, encode the signing files locally and paste the output directly into the corresponding GitHub secret (do not commit these values):
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\distribution.p12"))
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\path\to\profile.mobileprovision"))
+```
+
+When manually starting the workflow, select `app-store-connect` for a TestFlight/App Store distribution profile or `ad-hoc` for a profile containing the test devices' registered UDIDs. The `main` push uses `app-store-connect` by default; set the repository Actions variable `IOS_EXPORT_METHOD` to `ad-hoc` to change that default. An Ad Hoc IPA only installs on devices included in its provisioning profile. Apple signing requires an Apple Developer account and matching distribution certificate/profile.
+
 ## Notes
 - Replace the sample agency name, contact details and demo imagery before publishing.
 - API errors are surfaced in the UI when the Spring Boot service is unavailable.
